@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MGSA Regulatory Compliance Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B3A5C;--blue:#2E75B6;--purple:#5C3A7A;--teal:#0D6E6E;
+  --text:#1A1A1A;--text2:#595959;--border:#CCCCCC;
+  --bg:#F8F9FA;--bg2:#F2F2F2;
+  --rf:#F4CCCC;--rt:#A61C00;
+  --of:#FCE4D6;--ot:#C55A11;
+  --af:#FFF3CD;--at:#9C6500;
+  --gf:#D9EAD3;--gt:#1E6B3C;
+  --bf:#D6E4F0;--bt:#1B3A5C;
+  --pf:#EDE4F5;--pt:#5C3A7A;
+}
+body{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:var(--text);background:#fff}
+
+/* ── HEADER ── */
+.pg-hdr{background:var(--navy);display:flex;flex-direction:column}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;padding:14px 24px 0}
+.hdr-org{font-size:11px;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.1em;text-transform:uppercase}
+.hdr-ref{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:.04em}
+.hdr-main{padding:12px 24px 0}
+.hdr-title{font-size:26px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.hdr-sub{font-size:13px;color:rgba(255,255,255,.65);margin-top:4px}
+
+/* ── PURE-CSS TABS ── */
+.tab-radios{display:none}
+.tab-bar{display:flex;padding:0 24px;gap:0;overflow-x:auto;margin-top:12px}
+.tab{padding:12px 20px;font-size:13px;font-weight:700;cursor:pointer;color:rgba(255,255,255,.5);border-bottom:3px solid transparent;white-space:nowrap;font-family:Arial,Helvetica,sans-serif;transition:color .15s,border-color .15s;user-select:none}
+.tab:hover{color:rgba(255,255,255,.85)}
+.panel{display:none;padding:24px}
+
+#t1:checked ~ .pg-hdr .tab[for="t1"],
+#t2:checked ~ .pg-hdr .tab[for="t2"],
+#t3:checked ~ .pg-hdr .tab[for="t3"],
+#t4:checked ~ .pg-hdr .tab[for="t4"],
+#t5:checked ~ .pg-hdr .tab[for="t5"],
+#t6:checked ~ .pg-hdr .tab[for="t6"],
+#t7:checked ~ .pg-hdr .tab[for="t7"]
+{color:#fff;border-bottom-color:rgba(255,255,255,.9)}
+
+#t1:checked ~ #p1,
+#t2:checked ~ #p2,
+#t3:checked ~ #p3,
+#t4:checked ~ #p4,
+#t5:checked ~ #p5,
+#t6:checked ~ #p6,
+#t7:checked ~ #p7
+{display:block}
+
+/* ── METRIC CARDS ── */
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.mc{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px 16px}
+.ml{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px}
+.mv{font-size:24px;font-weight:700}
+.ms{font-size:11px;color:var(--text2);margin-top:3px}
+
+/* ── SECTION TITLE ── */
+.st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--navy);margin-bottom:10px}
+
+/* ── BADGES ── */
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:3px;white-space:nowrap}
+.bc{background:var(--rf);color:var(--rt)}
+.bh{background:var(--of);color:var(--ot)}
+.bm{background:var(--af);color:var(--at)}
+.bg{background:var(--gf);color:var(--gt)}
+.bp{background:var(--bf);color:var(--bt)}
+.bpu{background:var(--pf);color:var(--pt)}
+
+/* ── TABLES ── */
+.tw{overflow-x:auto;border:.5px solid var(--border);border-radius:6px;margin-bottom:16px}
+.tw.sh{max-height:500px;overflow-y:auto}
+.dt{width:100%;border-collapse:collapse;font-size:12px}
+.dt th{background:var(--navy);color:#fff;padding:9px 10px;font-weight:700;font-size:11px;text-align:left;position:sticky;top:0;z-index:2;white-space:nowrap;letter-spacing:.05em;text-transform:uppercase}
+.dt td{padding:8px 10px;border-bottom:.5px solid var(--border);vertical-align:top}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:var(--bg2)}
+
+/* ── CONTENT BOXES ── */
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.cg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.cb{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px;margin-bottom:16px}
+.card{background:#fff;border:.5px solid var(--border);border-left:4px solid;border-radius:6px;padding:14px 16px;margin-bottom:10px}
+.card-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.card-title{font-size:13px;font-weight:700}
+.card-sub{font-size:12px;color:var(--text2);margin-top:3px}
+
+/* ── PROGRESS BARS ── */
+.pb{height:10px;background:var(--bg2);border-radius:5px;overflow:hidden;margin-top:4px}
+.pb-fill{height:100%;border-radius:5px}
+
+/* ── HEATMAP CELLS ── */
+.hc-5{background:#fcebeb;color:#791F1F;font-weight:700;text-align:center;padding:7px 4px;border:.5px solid var(--border);font-size:11px}
+.hc-4{background:#FCE4D6;color:#712B13;font-weight:700;text-align:center;padding:7px 4px;border:.5px solid var(--border);font-size:11px}
+.hc-3{background:#FFF3CD;color:#9C6500;font-weight:700;text-align:center;padding:7px 4px;border:.5px solid var(--border);font-size:11px}
+.hc-2{background:#D9EAD3;color:#1E6B3C;font-weight:700;text-align:center;padding:7px 4px;border:.5px solid var(--border);font-size:11px}
+.hc-1{background:#F2F2F2;color:#595959;font-weight:700;text-align:center;padding:7px 4px;border:.5px solid var(--border);font-size:11px}
+
+/* ── TIMELINE ── */
+.tl-item{display:flex;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:.5px solid var(--border)}
+.tl-item:last-child{border-bottom:none;margin-bottom:0}
+.tl-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.tl-body{flex:1}
+.tl-date{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.tl-title{font-size:13px;font-weight:700;margin-bottom:2px}
+.tl-desc{font-size:12px;color:var(--text2)}
+
+/* ── STAT GRID ── */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:.5px solid var(--border);font-size:12px}
+.stat-row:last-child{border-bottom:none}
+.stat-label{color:var(--text2)}
+.stat-val{font-weight:700}
+
+/* ── LEGEND ROW ── */
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:14px;align-items:center}
+.leg-dot{width:12px;height:12px;border-radius:2px;flex-shrink:0}
+
+/* ── RAG INLINE ── */
+.rag{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-right:4px;vertical-align:middle}
+.rag-r{background:#E24B4A}.rag-a{background:#EF9F27}.rag-g{background:#4CAF50}.rag-b{background:#2E75B6}
+
+/* ── COMPLIANCE BAR VISUAL ── */
+.cbar-wrap{margin-bottom:10px}
+.cbar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.cbar{height:14px;background:var(--bg2);border-radius:3px;overflow:hidden}
+.cbar-fill{height:100%;border-radius:3px}
+
+/* ── NOTICE BOX ── */
+.notice{border:.5px solid;border-radius:6px;padding:12px 14px;margin-bottom:12px;font-size:12px;line-height:1.6}
+.notice-r{background:var(--rf);border-color:#E24B4A;color:var(--rt)}
+.notice-a{background:var(--of);border-color:#EF9F27;color:var(--ot)}
+.notice-g{background:var(--gf);border-color:#4CAF50;color:var(--gt)}
+.notice-b{background:var(--bf);border-color:var(--blue);color:var(--bt)}
+
+p.intro{font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6}
+.portfolio-disclaimer{
+  position:sticky;top:0;z-index:9999;width:100%;
+  background:#7A1F1F;color:#ffffff;
+  font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;
+  padding:10px 16px;box-sizing:border-box;text-align:center;
+  border-bottom:3px solid #4a1212;
+}
+.portfolio-disclaimer strong{font-weight:700}
+.portfolio-disclaimer a{color:#ffffff;text-decoration:underline;font-weight:700}
+@media (max-width:640px){.portfolio-disclaimer{font-size:12px;padding:10px 12px}}
+</style>
+</head>
+<body>
+
+<div class="portfolio-disclaimer">
+  ⚠ <strong>Fictional company &amp; data — independent portfolio exercise by Divan Gerber.</strong>
+  All organizations, figures, and scenarios on this site are simulated for demonstration purposes.
+  Not a role held or real employer information. Real laws and regulators referenced (POPIA, the Information Regulator, SAHPRA, FSCA, CIPC, SARS, PASA) are genuine, and describing a fictional company\'s compliance posture against them is a normal GRC exercise — but MGSA\'s compliance status, gaps, and any regulator engagement described are entirely fictional. Real third-party company/product names shown (e.g. Microsoft Azure, AWS, MEDITECH, Vodacom) are referenced illustratively and do not describe real events involving those companies.
+  <a href="#about-this-portfolio">Read more</a>
+</div>
+
+<!-- PURE CSS TAB INPUTS — must be siblings of everything -->
+<input class="tab-radios" type="radio" name="tabs" id="t1" checked>
+<input class="tab-radios" type="radio" name="tabs" id="t2">
+<input class="tab-radios" type="radio" name="tabs" id="t3">
+<input class="tab-radios" type="radio" name="tabs" id="t4">
+<input class="tab-radios" type="radio" name="tabs" id="t5">
+<input class="tab-radios" type="radio" name="tabs" id="t6">
+<input class="tab-radios" type="radio" name="tabs" id="t7">
+
+<div class="pg-hdr">
+  <div class="hdr-top">
+    <div class="hdr-org">MedRetail Group South Africa</div>
+    <div class="hdr-ref">GRC-REG-2025-011 &nbsp;|&nbsp; Q2 FY2025 &nbsp;|&nbsp; GRC Office &amp; Information Officer</div>
+  </div>
+  <div class="hdr-main">
+    <div class="hdr-title">Regulatory Compliance Dashboard</div>
+    <div class="hdr-sub">Board Technology &amp; Risk Committee &nbsp;&bull;&nbsp; 9 active frameworks &nbsp;&bull;&nbsp; 3 critical gaps &nbsp;&bull;&nbsp; 2 regulator engagements &nbsp;&bull;&nbsp; Q2 FY2025</div>
+  </div>
+  <div class="tab-bar">
+    <label class="tab" for="t1">Overview</label>
+    <label class="tab" for="t2">POPIA &amp; Privacy</label>
+    <label class="tab" for="t3">Health &amp; Pharmacy</label>
+    <label class="tab" for="t4">Financial &amp; Payment</label>
+    <label class="tab" for="t5">AI &amp; Data Ethics</label>
+    <label class="tab" for="t6">Audit &amp; Findings</label>
+    <label class="tab" for="t7">Obligations Register</label>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ TAB 1 — OVERVIEW -->
+<div class="panel" id="p1">
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Active frameworks</div><div class="mv">9</div><div class="ms">Statutory &amp; industry</div></div>
+    <div class="mc"><div class="ml">Critical gaps</div><div class="mv" style="color:var(--rt)">3</div><div class="ms">Immediate remediation</div></div>
+    <div class="mc"><div class="ml">Open audit findings</div><div class="mv" style="color:var(--ot)">14</div><div class="ms">7 high · 7 moderate</div></div>
+    <div class="mc"><div class="ml">Regulator engagements</div><div class="mv" style="color:var(--at)">2</div><div class="ms">SAHPRA · FSCA</div></div>
+    <div class="mc"><div class="ml">Overall compliance score</div><div class="mv" style="color:var(--at)">71%</div><div class="ms">Target: 90% by Q4</div></div>
+    <div class="mc"><div class="ml">Overdue obligations</div><div class="mv" style="color:var(--rt)">6</div><div class="ms">Past action-by date</div></div>
+    <div class="mc"><div class="ml">Board actions due</div><div class="mv" style="color:var(--at)">4</div><div class="ms">July 2025 committee</div></div>
+    <div class="mc"><div class="ml">Policies under review</div><div class="mv">11</div><div class="ms">5 overdue for approval</div></div>
+  </div>
+
+  <!-- Framework compliance bars -->
+  <div class="cg">
+    <div class="cb">
+      <div class="st">Compliance posture by framework</div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>POPIA (Protection of Personal Information Act)</span><span style="font-weight:700;color:var(--ot)">68%</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:68%;background:#EF9F27"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>Pharmacy Act &amp; SAHPRA Regulations</span><span style="font-weight:700;color:var(--ot)">74%</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:74%;background:#EF9F27"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>National Health Act (NHA)</span><span style="font-weight:700;color:var(--gt)">82%</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:82%;background:#4CAF50"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>PCI-DSS v4.0</span><span style="font-weight:700;color:var(--gt)">88%</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:88%;background:#4CAF50"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>FSCA Financial Services Regulations</span><span style="font-weight:700;color:var(--ot)">76%</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:76%;background:#EF9F27"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>Consumer Protection Act (CPA)</span><span style="font-weight:700;color:var(--at)">61%</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:61%;background:#F4C430"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>Employment Equity Act (EEA) — AI scope</span><span style="font-weight:700;color:var(--rt)">44%</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:44%;background:#E24B4A"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>ECTA (Electronic Communications)</span><span style="font-weight:700;color:var(--gt)">85%</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:85%;background:#4CAF50"></div></div>
+      </div>
+      <div class="cbar-wrap">
+        <div class="cbar-label"><span>ISO 27001 (Information Security)</span><span style="font-weight:700;color:var(--ot)">72%</span></div>
+        <div class="cbar"><div class="cbar-fill" style="width:72%;background:#EF9F27"></div></div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="cb" style="margin-bottom:0">
+        <div class="st">Critical gaps requiring Board attention</div>
+        <div class="notice notice-r" style="margin-bottom:8px">
+          <strong>GAP-01 — POPIA Information Officer not appointed</strong><br>
+          MGSA has not formally appointed an Information Officer as required by POPIA s55. All data subject rights requests and regulator correspondence remain unrouted. Deadline: 31 July 2025.
+        </div>
+        <div class="notice notice-r" style="margin-bottom:8px">
+          <strong>GAP-02 — AI bias incident under CPA &amp; EEA</strong><br>
+          HR screening model confirmed bias affecting 847 assessments. CPA fitness-for-purpose claim in preparation. EEA s6 protected categories not tested. Legal deadline: 6 June 2025.
+        </div>
+        <div class="notice notice-r" style="margin-bottom:0">
+          <strong>GAP-03 — No POPIA cross-border transfer assessment (Azure)</strong><br>
+          Microsoft Azure hosts all MGSA cloud workloads including patient data. s72 cross-border transfer assessment not completed. POPIA exposure: patient and customer data. Due: 30 Sep 2025.
+        </div>
+      </div>
+
+      <div class="cb" style="margin-bottom:0">
+        <div class="st">Active regulator engagements</div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-a"></span>SAHPRA — dispensing software audit (3 pharmacies)</span><span class="stat-val badge bh">In progress</span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-a"></span>FSCA — loyalty rewards financial product review</span><span class="stat-val badge bh">Scheduled</span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-g"></span>CIPC — annual returns filed</span><span class="stat-val badge bg">Complete</span></div>
+        <div class="stat-row"><span class="stat-label"><span class="rag rag-b"></span>SARS — VAT audit (FY2024) — documentation submitted</span><span class="stat-val badge bp">Under review</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upcoming obligations -->
+  <div class="cb">
+    <div class="st">Upcoming critical obligations — next 90 days</div>
+    <div class="tw" style="margin-bottom:0">
+      <table class="dt">
+        <thead><tr>
+          <th style="width:110px">Due date</th>
+          <th style="width:90px">Framework</th>
+          <th>Obligation</th>
+          <th style="width:80px">Owner</th>
+          <th style="width:80px">Status</th>
+          <th style="width:80px">Priority</th>
+        </tr></thead>
+        <tbody>
+          <tr><td style="font-weight:700;color:var(--rt)">6 Jun 2025</td><td><span class="badge bm">CPA</span></td><td>Formally document CPA fitness-for-purpose claim against HR screening vendor before limitation period expires</td><td>Legal</td><td><span class="badge bm">In progress</span></td><td><span class="badge bc">Critical</span></td></tr>
+          <tr><td style="font-weight:700;color:var(--rt)">22 Jun 2025</td><td><span class="badge bh">POPIA</span></td><td>Issue formal ISP SLA breach notices to Vodacom for 23 under-performing stores — documented for enforcement</td><td>VP Infra</td><td><span class="badge bm">In progress</span></td><td><span class="badge bh">High</span></td></tr>
+          <tr><td style="font-weight:700;color:var(--rt)">30 Jun 2025</td><td><span class="badge bc">POPIA</span></td><td>9 outstanding Data Processing Agreements to be reviewed and signed before personal data processing continues</td><td>CDO / Legal</td><td><span class="badge bm">In progress</span></td><td><span class="badge bc">Critical</span></td></tr>
+          <tr><td style="font-weight:700;color:var(--at)">31 Jul 2025</td><td><span class="badge bc">POPIA</span></td><td>Information Officer formally appointed and registered with Information Regulator</td><td>IO / Board</td><td><span class="badge bc">Not started</span></td><td><span class="badge bc">Critical</span></td></tr>
+          <tr><td style="font-weight:700;color:var(--at)">31 Aug 2025</td><td><span class="badge bpu">ISO 27001</span></td><td>Annual ISO 27001 surveillance audit — evidence packs due 31 July for pre-audit review by external auditors</td><td>CISO</td><td><span class="badge bm">In progress</span></td><td><span class="badge bh">High</span></td></tr>
+          <tr><td style="font-weight:700;color:var(--at)">1 Sep 2025</td><td><span class="badge bm">EEA</span></td><td>Vendor AI procurement standard published — bias disclosure, EEA testing, DPA, CDO notification mandatory</td><td>CDO / CPO</td><td><span class="badge bp">Scheduled</span></td><td><span class="badge bh">High</span></td></tr>
+          <tr><td style="font-weight:700;color:var(--at)">30 Sep 2025</td><td><span class="badge bh">POPIA</span></td><td>Azure POPIA s72 cross-border data transfer assessment completed and remediation plan submitted to IO</td><td>CDO / Legal</td><td><span class="badge bp">Scheduled</span></td><td><span class="badge bh">High</span></td></tr>
+          <tr><td>31 Oct 2025</td><td><span class="badge bpu">PCI-DSS</span></td><td>PCI-DSS v4.0 annual Report on Compliance (ROC) submitted to acquiring bank. QSA assessment to begin Sep.</td><td>CISO / CFO</td><td><span class="badge bp">Scheduled</span></td><td><span class="badge bm">Moderate</span></td></tr>
+          <tr><td>Dec 2025</td><td><span class="badge bg">SAHPRA</span></td><td>Pharmacy Act renewal for all 650 retail pharmacy licences — applications submitted 90 days prior (Sep 2025)</td><td>Pharmacy Dir.</td><td><span class="badge bp">Scheduled</span></td><td><span class="badge bm">Moderate</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /p1 -->
+
+<!-- ══════════════════════════════════════════════════════ TAB 2 — POPIA & PRIVACY -->
+<div class="panel" id="p2">
+
+  <p class="intro">POPIA (Protection of Personal Information Act 4 of 2013) applies to all MGSA processing of personal information including customer loyalty data, patient health records, employee data, and third-party vendor processing. MGSA processes special-category data under s26 (health records) requiring heightened controls. The Information Regulator has enforcement powers including administrative fines of up to R10M and criminal prosecution.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">DPAs complete</div><div class="mv" style="color:var(--at)">25/34</div><div class="ms">74% — 9 outstanding</div></div>
+    <div class="mc"><div class="ml">Data subject requests</div><div class="mv" style="color:var(--rt)">0</div><div class="ms">No process in place yet</div></div>
+    <div class="mc"><div class="ml">Information Officer</div><div class="mv" style="color:var(--rt)">None</div><div class="ms">POPIA s55 — overdue</div></div>
+    <div class="mc"><div class="ml">Cross-border transfers</div><div class="mv" style="color:var(--rt)">Unassessed</div><div class="ms">Azure — s72 required</div></div>
+    <div class="mc"><div class="ml">Privacy notices published</div><div class="mv" style="color:var(--at)">68%</div><div class="ms">eCommerce · loyalty gap</div></div>
+    <div class="mc"><div class="ml">PAIA manual updated</div><div class="mv" style="color:var(--at)">Due Jul</div><div class="ms">Annual update overdue</div></div>
+  </div>
+
+  <div class="cg">
+    <div>
+      <!-- DPA status -->
+      <div class="cb">
+        <div class="st">Data processing agreement status by vendor category</div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>ERP &amp; Finance (6 vendors)</span><span style="font-weight:700;color:var(--ot)">83% — 1 outstanding</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:83%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>AI &amp; Analytics (7 vendors)</span><span style="font-weight:700;color:var(--rt)">57% — 3 outstanding</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:57%;background:#E24B4A"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Cloud &amp; Infrastructure (7 vendors)</span><span style="font-weight:700;color:var(--ot)">71% — 2 outstanding</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:71%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Retail &amp; POS (5 vendors)</span><span style="font-weight:700;color:var(--ot)">80% — 1 outstanding</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:80%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>HR &amp; Ops (6 vendors)</span><span style="font-weight:700;color:var(--gt)">100% — complete</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:100%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Security (3 vendors)</span><span style="font-weight:700;color:var(--gt)">100% — complete</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:100%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>eCommerce (2 vendors)</span><span style="font-weight:700;color:var(--ot)">75% — 1 in progress</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:75%;background:#EF9F27"></div></div>
+        </div>
+      </div>
+
+      <!-- Key POPIA obligations -->
+      <div class="cb" style="margin-bottom:0">
+        <div class="st">POPIA eight conditions — MGSA posture</div>
+        <div class="stat-row"><span class="stat-label"><strong>1. Accountability</strong> — IO appointment</span><span><span class="badge bc">Not met</span></span></div>
+        <div class="stat-row"><span class="stat-label"><strong>2. Processing limitation</strong> — lawful basis documented</span><span><span class="badge bm">Partial</span></span></div>
+        <div class="stat-row"><span class="stat-label"><strong>3. Purpose specification</strong> — privacy notices published</span><span><span class="badge bm">Partial</span></span></div>
+        <div class="stat-row"><span class="stat-label"><strong>4. Further processing</strong> — consent management</span><span><span class="badge bm">Partial</span></span></div>
+        <div class="stat-row"><span class="stat-label"><strong>5. Information quality</strong> — data accuracy controls</span><span><span class="badge bg">Met</span></span></div>
+        <div class="stat-row"><span class="stat-label"><strong>6. Openness</strong> — PAIA manual current</span><span><span class="badge bc">Not met</span></span></div>
+        <div class="stat-row"><span class="stat-label"><strong>7. Security safeguards</strong> — technical controls</span><span><span class="badge bm">Partial</span></span></div>
+        <div class="stat-row"><span class="stat-label"><strong>8. Data subject participation</strong> — rights process</span><span><span class="badge bc">Not met</span></span></div>
+      </div>
+    </div>
+
+    <div>
+      <!-- Outstanding DPAs -->
+      <div class="cb">
+        <div class="st">9 outstanding DPAs — vendors processing personal data</div>
+        <div class="tw" style="margin-bottom:0">
+          <table class="dt">
+            <thead><tr><th>Vendor</th><th style="width:110px">Category</th><th style="width:100px">Data type</th><th style="width:80px">Due</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:700">Microsoft Azure</td><td>Cloud &amp; Infra</td><td>All cloud data</td><td style="color:var(--at);font-weight:700">30 Jun 2025</td></tr>
+              <tr><td style="font-weight:700">HR Screening Vendor</td><td>AI &amp; Analytics</td><td>Employee / HR</td><td style="color:var(--rt);font-weight:700">Overdue</td></tr>
+              <tr><td style="font-weight:700">PriceSparrow AI</td><td>AI &amp; Analytics</td><td>Customer / price</td><td style="color:var(--at);font-weight:700">30 Sep 2025</td></tr>
+              <tr><td style="font-weight:700">Signify Health</td><td>AI &amp; Analytics</td><td>Patient health</td><td style="color:var(--at);font-weight:700">30 Sep 2025</td></tr>
+              <tr><td style="font-weight:700">AWS (secondary)</td><td>Cloud &amp; Infra</td><td>Cloud data</td><td style="color:var(--at);font-weight:700">Q4 2025</td></tr>
+              <tr><td style="font-weight:700">Verifone (contingency)</td><td>Retail &amp; POS</td><td>Transaction</td><td style="color:var(--at);font-weight:700">Q3 2025</td></tr>
+              <tr><td style="font-weight:700">Sprinklr</td><td>eCommerce</td><td>Customer data</td><td style="color:var(--at);font-weight:700">Aug 2025</td></tr>
+              <tr><td style="font-weight:700">MEDITECH (s72 addendum)</td><td>ERP &amp; Finance</td><td>Patient health</td><td style="color:var(--at);font-weight:700">Sep 2025</td></tr>
+              <tr><td style="font-weight:700">Churn prediction vendor</td><td>AI &amp; Analytics</td><td>Customer</td><td style="color:var(--at);font-weight:700">Jan 2026</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Breach notification readiness -->
+      <div class="cb" style="margin-bottom:0">
+        <div class="st">Breach notification readiness — POPIA s22</div>
+        <div class="notice notice-a" style="margin-bottom:8px">POPIA s22 requires notification to the Information Regulator and affected data subjects within a reasonable time of a security compromise. MGSA does not currently have a documented breach notification procedure linked to an appointed Information Officer.</div>
+        <div class="stat-row"><span class="stat-label">Breach detection capability (SIEM/EDR)</span><span><span class="badge bm">Partial — 41% EDR coverage</span></span></div>
+        <div class="stat-row"><span class="stat-label">Breach response runbook documented</span><span><span class="badge bc">Not complete</span></span></div>
+        <div class="stat-row"><span class="stat-label">Regulator notification template ready</span><span><span class="badge bc">Not ready</span></span></div>
+        <div class="stat-row"><span class="stat-label">Data subject notification template ready</span><span><span class="badge bc">Not ready</span></span></div>
+        <div class="stat-row"><span class="stat-label">IO to receive and route notifications</span><span><span class="badge bc">Not appointed</span></span></div>
+        <div class="stat-row"><span class="stat-label">Annual breach drill completed</span><span><span class="badge bh">Not yet</span></span></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /p2 -->
+
+<!-- ══════════════════════════════════════════════════════ TAB 3 — HEALTH & PHARMACY -->
+<div class="panel" id="p3">
+
+  <p class="intro">MGSA operates 650 retail pharmacy stores and 120 clinical facilities. Compliance obligations span the Pharmacy Act 53 of 1974, SAHPRA (South African Health Products Regulatory Authority) regulations, the National Health Act 61 of 2003, and Medicines and Related Substances Act 101 of 1965. Clinical AI systems require a separate Tier 1 governance pathway before deployment.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Pharmacy licences active</div><div class="mv" style="color:var(--gt)">650</div><div class="ms">All stores licensed</div></div>
+    <div class="mc"><div class="ml">Licence renewals due</div><div class="mv" style="color:var(--at)">Sep 2025</div><div class="ms">Applications 90 days prior</div></div>
+    <div class="mc"><div class="ml">SAHPRA audits in progress</div><div class="mv" style="color:var(--at)">3</div><div class="ms">Dispensing software focus</div></div>
+    <div class="mc"><div class="ml">Clinical AI suspended</div><div class="mv" style="color:var(--rt)">2</div><div class="ms">Signify Health · HR model</div></div>
+    <div class="mc"><div class="ml">NHA compliance score</div><div class="mv" style="color:var(--gt)">82%</div><div class="ms">Target 90% Q4</div></div>
+    <div class="mc"><div class="ml">Pharmacist-in-charge ratio</div><div class="mv" style="color:var(--gt)">100%</div><div class="ms">All stores compliant</div></div>
+  </div>
+
+  <div class="cg">
+    <div>
+      <div class="cb">
+        <div class="st">Pharmacy Act &amp; SAHPRA compliance areas</div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Pharmacy licence currency (650 stores)</span><span style="font-weight:700;color:var(--gt)">100%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:100%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Pharmacist-in-charge appointments</span><span style="font-weight:700;color:var(--gt)">100%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:100%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Dispensing software SAHPRA approval</span><span style="font-weight:700;color:var(--ot)">78% — 3 under review</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:78%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Schedule 5/6 controlled substance controls</span><span style="font-weight:700;color:var(--gt)">94%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:94%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Cold-chain storage temperature records</span><span style="font-weight:700;color:var(--ot)">87% — 84 gaps logged</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:87%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Patient counselling records (s52 NHA)</span><span style="font-weight:700;color:var(--ot)">73%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:73%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Staff CPD (Continuing Professional Development)</span><span style="font-weight:700;color:var(--gt)">91%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:91%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Medicines Act adverse event reporting</span><span style="font-weight:700;color:var(--ot)">69% — process gap</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:69%;background:#EF9F27"></div></div>
+        </div>
+      </div>
+
+      <div class="cb" style="margin-bottom:0">
+        <div class="st">SAHPRA dispensing software audit — 3 stores</div>
+        <div class="notice notice-a">SAHPRA is conducting a dispensing software audit at Stores #112 (Sandton), #287 (Cape Town CBD), and #431 (Durban North) following the MEDITECH HL7 FHIR Phase 1 integration. The audit focuses on electronic prescribing, Schedule 6 dispensing records, and patient record linkage. Findings expected August 2025.</div>
+        <div class="stat-row"><span class="stat-label">Audit commenced</span><span class="stat-val">14 May 2025</span></div>
+        <div class="stat-row"><span class="stat-label">Stores under review</span><span class="stat-val">3 of 650</span></div>
+        <div class="stat-row"><span class="stat-label">Document submissions complete</span><span class="stat-val badge bg">Yes</span></div>
+        <div class="stat-row"><span class="stat-label">On-site inspection scheduled</span><span class="stat-val">July 2025</span></div>
+        <div class="stat-row"><span class="stat-label">Remediation window if findings issued</span><span class="stat-val">60 days from report</span></div>
+        <div class="stat-row"><span class="stat-label">Owner</span><span class="stat-val">Pharmacy Director / CMIO</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cb">
+        <div class="st">Clinical AI governance — Tier 1 pathway status</div>
+        <div class="card" style="border-left-color:var(--rt)">
+          <div class="card-hdr"><div class="card-title" style="color:var(--rt)">Signify Health — Clinical AI Validation Partner</div><span class="badge bc">Suspended</span></div>
+          <div class="card-sub">Clinical decision support AI for 120 clinical facilities. Suspended pending independent clinical validation and Ethics Panel governance pathway. No patient-facing deployment until reactivation decision Q4 2025.</div>
+          <div style="margin-top:8px">
+            <div class="stat-row"><span class="stat-label">Regulatory classification</span><span class="stat-val">Medical device software (SAHPRA)</span></div>
+            <div class="stat-row"><span class="stat-label">SAHPRA IVD/SaMD registration</span><span class="stat-val badge bc">Not completed</span></div>
+            <div class="stat-row"><span class="stat-label">Clinical validation study</span><span class="stat-val badge bm">In design</span></div>
+            <div class="stat-row"><span class="stat-label">Ethics Panel review</span><span class="stat-val badge bp">Scheduled Q4</span></div>
+            <div class="stat-row"><span class="stat-label">Reactivation decision</span><span class="stat-val">Q4 2025</span></div>
+          </div>
+        </div>
+        <div class="card" style="border-left-color:var(--ot);margin-bottom:0">
+          <div class="card-hdr"><div class="card-title" style="color:var(--ot)">MEDITECH — HL7 FHIR Phase 1 Integration</div><span class="badge bm">In progress</span></div>
+          <div class="card-sub">Clinical management system integration for 120 facilities. Phase 1 HL7 FHIR interface live. Phase 2 (full patient record linkage) requires POPIA s26 special-category processing assessment and SAHPRA dispensing system approval.</div>
+          <div style="margin-top:8px">
+            <div class="stat-row"><span class="stat-label">Phase 1 FHIR interface</span><span class="stat-val badge bg">Live</span></div>
+            <div class="stat-row"><span class="stat-label">POPIA s26 (health data) assessment</span><span class="stat-val badge bm">In progress</span></div>
+            <div class="stat-row"><span class="stat-label">Phase 2 approval</span><span class="stat-val badge bp">Pending POPIA clearance</span></div>
+            <div class="stat-row"><span class="stat-label">DPA (including s72 addendum)</span><span class="stat-val badge bm">In progress</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cb" style="margin-bottom:0">
+        <div class="st">National Health Act — key obligations</div>
+        <div class="stat-row"><span class="stat-label">Patient rights charter displayed (s7 NHA)</span><span><span class="badge bg">Compliant</span></span></div>
+        <div class="stat-row"><span class="stat-label">Informed consent process documented</span><span><span class="badge bg">Compliant</span></span></div>
+        <div class="stat-row"><span class="stat-label">Complaint management process (s8 NHA)</span><span><span class="badge bm">Partial</span></span></div>
+        <div class="stat-row"><span class="stat-label">Health establishment registration (s49 NHA)</span><span><span class="badge bg">Compliant</span></span></div>
+        <div class="stat-row"><span class="stat-label">Clinical record retention (6 years, s13 NHA)</span><span><span class="badge bg">Compliant</span></span></div>
+        <div class="stat-row"><span class="stat-label">Adverse event reporting process</span><span><span class="badge bc">Gap identified</span></span></div>
+        <div class="stat-row"><span class="stat-label">Patient counselling documentation</span><span><span class="badge bm">73% compliant</span></span></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /p3 -->
+
+<!-- ══════════════════════════════════════════════════════ TAB 4 — FINANCIAL & PAYMENT -->
+<div class="panel" id="p4">
+
+  <p class="intro">MGSA's financial and payment compliance obligations include PCI-DSS v4.0 (650-store card processing estate), FSCA financial services regulations (loyalty rewards product review), SARS tax obligations, and ECTA (Electronic Communications and Transactions Act) for eCommerce. The loyalty platform's points-redemption-for-cash feature is under FSCA review for potential classification as a financial product.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">PCI-DSS score</div><div class="mv" style="color:var(--gt)">88%</div><div class="ms">Target 95% — ROC Oct</div></div>
+    <div class="mc"><div class="ml">Card processing stores</div><div class="mv">650</div><div class="ms">All in scope</div></div>
+    <div class="mc"><div class="ml">POS terminals EOS</div><div class="mv" style="color:var(--rt)">110</div><div class="ms">Unpatched — Critical risk</div></div>
+    <div class="mc"><div class="ml">FSCA engagement</div><div class="mv" style="color:var(--at)">Active</div><div class="ms">Loyalty product review</div></div>
+    <div class="mc"><div class="ml">ECTA compliance</div><div class="mv" style="color:var(--gt)">85%</div><div class="ms">eCommerce obligations</div></div>
+    <div class="mc"><div class="ml">SAR (Suspicious Activity)</div><div class="mv" style="color:var(--gt)">Filed</div><div class="ms">FIC Act — current</div></div>
+  </div>
+
+  <div class="cg">
+    <div>
+      <div class="cb">
+        <div class="st">PCI-DSS v4.0 — compliance domain status</div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Req 1–2: Network security controls</span><span style="font-weight:700;color:var(--gt)">92%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:92%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Req 3–4: Account data protection &amp; encryption</span><span style="font-weight:700;color:var(--gt)">95%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:95%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Req 5–6: Vulnerability management</span><span style="font-weight:700;color:var(--ot)">79% — EOS POS gap</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:79%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Req 7–8: Access control &amp; identity</span><span style="font-weight:700;color:var(--gt)">88%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:88%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Req 9: Physical security</span><span style="font-weight:700;color:var(--gt)">90%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:90%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Req 10–11: Logging, monitoring &amp; testing</span><span style="font-weight:700;color:var(--ot)">83%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:83%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Req 12: Policies &amp; programmes</span><span style="font-weight:700;color:var(--ot)">78%</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:78%;background:#EF9F27"></div></div>
+        </div>
+      </div>
+
+      <div class="cb" style="margin-bottom:0">
+        <div class="st">PCI-DSS critical finding — 110 end-of-support POS terminals</div>
+        <div class="notice notice-r">110 stores are running POS firmware that is end-of-support (EOS) and no longer receiving security patches. This represents a material PCI-DSS Requirement 6 non-conformance. The NCR Voyix supply delay is the direct cause. QSA has flagged this as a compensating control requirement for the October ROC submission. CrowdStrike deployment sprint (R18M, July Board approval) is the primary compensating control pathway.</div>
+        <div class="stat-row"><span class="stat-label">EOS stores count</span><span class="stat-val" style="color:var(--rt)">110 of 650</span></div>
+        <div class="stat-row"><span class="stat-label">PCI-DSS Requirement</span><span class="stat-val">Req 6.3.3 — all patches applied</span></div>
+        <div class="stat-row"><span class="stat-label">Compensating control proposed</span><span class="stat-val">CrowdStrike EDR full deployment</span></div>
+        <div class="stat-row"><span class="stat-label">QSA compensating control approval</span><span class="stat-val badge bm">Pending</span></div>
+        <div class="stat-row"><span class="stat-label">ROC submission deadline</span><span class="stat-val">31 October 2025</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cb">
+        <div class="st">FSCA — loyalty rewards financial product review</div>
+        <div class="notice notice-a">The Financial Sector Conduct Authority is reviewing whether MGSA's loyalty platform rewards-to-cash redemption feature requires licensing as a financial product or payment service under the Financial Sector Regulation Act (FSRA) and Payment Association of South Africa (PASA) rules. MGSA's position is that the feature is a retail discount mechanism, not a financial product. FSCA response expected Q3 2025.</div>
+        <div class="stat-row"><span class="stat-label">Engagement initiated</span><span class="stat-val">March 2025</span></div>
+        <div class="stat-row"><span class="stat-label">MGSA position paper submitted</span><span class="stat-val badge bg">Submitted</span></div>
+        <div class="stat-row"><span class="stat-label">FSCA response expected</span><span class="stat-val">Q3 2025</span></div>
+        <div class="stat-row"><span class="stat-label">If classified as financial product</span><span class="stat-val" style="color:var(--rt)">FSP licence required</span></div>
+        <div class="stat-row"><span class="stat-label">Loyalty platform go-live (Salesforce)</span><span class="stat-val">Sep 2025</span></div>
+        <div class="stat-row"><span class="stat-label">Contingency if adverse ruling</span><span class="stat-val">Feature gate pending ruling</span></div>
+        <div class="stat-row"><span class="stat-label">Owner</span><span class="stat-val">CFO / Legal / CDO</span></div>
+      </div>
+
+      <div class="cb">
+        <div class="st">ECTA — eCommerce compliance obligations</div>
+        <div class="stat-row"><span class="stat-label">s43 website disclosure (co. reg, address)</span><span><span class="badge bg">Compliant</span></span></div>
+        <div class="stat-row"><span class="stat-label">s44 cooling-off period (7 days)</span><span><span class="badge bg">Compliant</span></span></div>
+        <div class="stat-row"><span class="stat-label">s45 unsolicited communications (opt-out)</span><span><span class="badge bm">Partial — review needed</span></span></div>
+        <div class="stat-row"><span class="stat-label">s50 cryptography registration (if applicable)</span><span><span class="badge bg">N/A — not applicable</span></span></div>
+        <div class="stat-row"><span class="stat-label">Electronic signature on contracts</span><span><span class="badge bg">Compliant</span></span></div>
+        <div class="stat-row"><span class="stat-label">Accessibility (WCAG 2.1 AA)</span><span><span class="badge bm">In progress</span></span></div>
+        <div class="stat-row"><span class="stat-label">Cookie consent management</span><span><span class="badge bm">Review Q3 2025</span></span></div>
+      </div>
+
+      <div class="cb" style="margin-bottom:0">
+        <div class="st">FIC Act &amp; financial crime obligations</div>
+        <div class="stat-row"><span class="stat-label">Accountable institution registration (FIC)</span><span><span class="badge bg">Registered</span></span></div>
+        <div class="stat-row"><span class="stat-label">Cash threshold reports (CTR) — filed</span><span><span class="badge bg">Current</span></span></div>
+        <div class="stat-row"><span class="stat-label">Suspicious activity reports (SAR) — filed</span><span><span class="badge bg">Current</span></span></div>
+        <div class="stat-row"><span class="stat-label">Risk management &amp; compliance programme</span><span><span class="badge bm">Update due Q3</span></span></div>
+        <div class="stat-row"><span class="stat-label">Staff AML training completion</span><span><span class="badge bm">74%</span></span></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /p4 -->
+
+<!-- ══════════════════════════════════════════════════════ TAB 5 — AI & DATA ETHICS -->
+<div class="panel" id="p5">
+
+  <p class="intro">MGSA operates 14 AI models across fraud detection, clinical decision support, pricing, HR screening, and customer analytics. Following the HR screening bias incident, a formal AI governance moratorium was imposed on new deployments. Three AI vendors are currently suspended. The Ethics Panel is being constituted with an independent adviser shortlist due August 2025. All AI vendors must comply with the new procurement standard from Q3 2025.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">AI models in portfolio</div><div class="mv">14</div><div class="ms">Across 5 domains</div></div>
+    <div class="mc"><div class="ml">Models suspended</div><div class="mv" style="color:var(--rt)">3</div><div class="ms">HR · Signify · PriceSparrow</div></div>
+    <div class="mc"><div class="ml">Ethics Panel status</div><div class="mv" style="color:var(--at)">Forming</div><div class="ms">Adviser shortlist Aug 2025</span></div></div>
+    <div class="mc"><div class="ml">EEA compliance (AI scope)</div><div class="mv" style="color:var(--rt)">44%</div><div class="ms">Critical — bias exposure</div></div>
+    <div class="mc"><div class="ml">Bias tests completed</div><div class="mv" style="color:var(--at)">4/14</div><div class="ms">SA dataset required</div></div>
+    <div class="mc"><div class="ml">AI procurement standard</div><div class="mv" style="color:var(--at)">Q3 2025</div><div class="ms">Publication due 1 Sep</div></div>
+  </div>
+
+  <div class="cg">
+    <div>
+      <div class="cb">
+        <div class="st">AI model portfolio — governance tier &amp; status</div>
+        <div class="tw sh" style="max-height:340px;margin-bottom:0">
+          <table class="dt">
+            <thead><tr><th>Model / system</th><th style="width:70px">Tier</th><th style="width:80px">Domain</th><th style="width:90px">Status</th><th style="width:80px">Bias test</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:700">HR Screening Model</td><td style="text-align:center"><span class="badge bc">Tier 1</span></td><td>HR</td><td><span class="badge bc">Suspended</span></td><td><span class="badge bc">Failed</span></td></tr>
+              <tr><td style="font-weight:700">Signify Health (Clinical AI)</td><td style="text-align:center"><span class="badge bc">Tier 1</span></td><td>Clinical</td><td><span class="badge bc">Suspended</span></td><td><span class="badge bm">Pending</span></td></tr>
+              <tr><td style="font-weight:700">PriceSparrow AI (Pricing)</td><td style="text-align:center"><span class="badge bh">Tier 2</span></td><td>Commercial</td><td><span class="badge bc">Suspended</span></td><td><span class="badge bc">Not done</span></td></tr>
+              <tr><td style="font-weight:700">Fraud Detection Vendor</td><td style="text-align:center"><span class="badge bh">Tier 1</span></td><td>Finance</td><td><span class="badge bg">Active</span></td><td><span class="badge bg">Passed</span></td></tr>
+              <tr><td style="font-weight:700">Churn Prediction Vendor</td><td style="text-align:center"><span class="badge bm">Tier 2</span></td><td>Customer</td><td><span class="badge bg">Active</span></td><td><span class="badge bm">Retest due</span></td></tr>
+              <tr><td style="font-weight:700">Darktrace AI (Threat Detection)</td><td style="text-align:center"><span class="badge bm">Tier 2</span></td><td>Security</td><td><span class="badge bg">Active</span></td><td><span class="badge bg">Passed</span></td></tr>
+              <tr><td style="font-weight:700">Salesforce Einstein AI</td><td style="text-align:center"><span class="badge bm">Tier 2</span></td><td>eCommerce</td><td><span class="badge bp">Review Q3</span></td><td><span class="badge bm">Pending</span></td></tr>
+              <tr><td style="font-weight:700">SAP Embedded AI (ERP)</td><td style="text-align:center"><span class="badge bg">Tier 3</span></td><td>Finance</td><td><span class="badge bg">Active</span></td><td><span class="badge bg">N/A</span></td></tr>
+              <tr><td style="font-weight:700">SAP SuccessFactors AI</td><td style="text-align:center"><span class="badge bh">Tier 2</span></td><td>HR</td><td><span class="badge bc">Suspended</span></td><td><span class="badge bc">Not done</span></td></tr>
+              <tr><td style="font-weight:700">Azure OpenAI (Staff access)</td><td style="text-align:center"><span class="badge bm">Tier 2</span></td><td>Productivity</td><td><span class="badge bm">No policy</span></td><td><span class="badge bm">Not required</span></td></tr>
+              <tr><td style="font-weight:700">Support AI Vendor (ITSM)</td><td style="text-align:center"><span class="badge bg">Tier 3</span></td><td>Ops</td><td><span class="badge bg">Active</span></td><td><span class="badge bg">Passed</span></td></tr>
+              <tr><td style="font-weight:700">Demand Forecasting (WMS)</td><td style="text-align:center"><span class="badge bg">Tier 3</span></td><td>Logistics</td><td><span class="badge bg">Active</span></td><td><span class="badge bg">N/A</span></td></tr>
+              <tr><td style="font-weight:700">Loyalty Propensity Model</td><td style="text-align:center"><span class="badge bm">Tier 2</span></td><td>Customer</td><td><span class="badge bm">Review Q3</span></td><td><span class="badge bm">Pending</span></td></tr>
+              <tr><td style="font-weight:700">Pharmacy Refill Predictor</td><td style="text-align:center"><span class="badge bm">Tier 2</span></td><td>Clinical</td><td><span class="badge bm">Review Q3</span></td><td><span class="badge bm">Pending</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cb">
+        <div class="st">HR screening vendor — bias incident summary</div>
+        <div class="notice notice-r">Confirmed gender bias incident: 214 incorrect candidate rejections across 847 total assessments over 11 months. Vendor bias testing conducted on US/European dataset not calibrated to South African Employment Equity Act protected categories. Not disclosed at procurement. Model suspended 2 May 2025. CPA claim in preparation. Full 847-assessment re-evaluation underway.</div>
+        <div class="stat-row"><span class="stat-label">Total assessments affected</span><span class="stat-val" style="color:var(--rt)">847</span></div>
+        <div class="stat-row"><span class="stat-label">Confirmed incorrect rejections</span><span class="stat-val" style="color:var(--rt)">214</span></div>
+        <div class="stat-row"><span class="stat-label">Protected categories affected (EEA s6)</span><span class="stat-val">Gender</span></div>
+        <div class="stat-row"><span class="stat-label">Re-evaluation scope</span><span class="stat-val">All 847 assessments</span></div>
+        <div class="stat-row"><span class="stat-label">Re-evaluation deadline</span><span class="stat-val" style="color:var(--rt)">30 May 2025</span></div>
+        <div class="stat-row"><span class="stat-label">CPA claim documentation deadline</span><span class="stat-val" style="color:var(--rt)">6 Jun 2025</span></div>
+        <div class="stat-row"><span class="stat-label">CPA claim value</span><span class="stat-val">Up to R2M + costs</span></div>
+        <div class="stat-row"><span class="stat-label">Replacement options to Ethics Panel</span><span class="stat-val">August 2025</span></div>
+      </div>
+
+      <div class="cb">
+        <div class="st">AI procurement standard — required elements (Q3 2025)</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;gap:8px;align-items:flex-start;font-size:12px"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div><span>Mandatory bias testing disclosure — dataset demographics and geographic scope (SA EEA protected categories)</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start;font-size:12px"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</div><span>EEA s6 protected categories tested before procurement approval — gender, race, age, disability</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start;font-size:12px"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">3</div><span>POPIA DPA with explicit data retention, cross-border transfer, and deletion provisions signed before deployment</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start;font-size:12px"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">4</div><span>CDO notification and governance pathway initiation before any AI model enters MGSA production environment</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start;font-size:12px"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">5</div><span>Contractual fitness-for-purpose warranty covering SA market context — prevents repeat of HR screening vendor claim</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start;font-size:12px"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">6</div><span>Ethics Panel review required before any Tier 1 or Tier 2 AI vendor engagement is approved by procurement</span></div>
+        </div>
+      </div>
+
+      <div class="cb" style="margin-bottom:0">
+        <div class="st">Ethics Panel constitution — status</div>
+        <div class="stat-row"><span class="stat-label">Ethics Panel established</span><span><span class="badge bm">In progress</span></span></div>
+        <div class="stat-row"><span class="stat-label">Independent AI ethics adviser (Deloitte)</span><span><span class="badge bm">Shortlist Aug 2025</span></span></div>
+        <div class="stat-row"><span class="stat-label">Panel charter drafted</span><span><span class="badge bm">Draft circulated</span></span></div>
+        <div class="stat-row"><span class="stat-label">First panel session</span><span>Q4 2025</span></div>
+        <div class="stat-row"><span class="stat-label">Moratorium on new Tier 1/2 deployments</span><span><span class="badge bc">Active</span></span></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /p5 -->
+
+<!-- ══════════════════════════════════════════════════════ TAB 6 — AUDIT & FINDINGS -->
+<div class="panel" id="p6">
+
+  <p class="intro">14 open audit findings from internal and external audits across ISO 27001 surveillance (CISO), POPIA readiness assessment (IO), KPMG annual audit, and internal GRC review. 7 rated High, 7 rated Moderate. 3 findings are overdue for remediation. All findings feed the Remediation Actions register.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Open findings</div><div class="mv" style="color:var(--ot)">14</div><div class="ms">All audits combined</div></div>
+    <div class="mc"><div class="ml">High findings</div><div class="mv" style="color:var(--rt)">7</div><div class="ms">Immediate attention</div></div>
+    <div class="mc"><div class="ml">Moderate findings</div><div class="mv" style="color:var(--at)">7</div><div class="ms">Management action</div></div>
+    <div class="mc"><div class="ml">Overdue findings</div><div class="mv" style="color:var(--rt)">3</div><div class="ms">Past agreed date</div></div>
+    <div class="mc"><div class="ml">Closed this quarter</div><div class="mv" style="color:var(--gt)">6</div><div class="ms">Q2 FY2025 closures</div></div>
+    <div class="mc"><div class="ml">Management responses</div><div class="mv" style="color:var(--gt)">14/14</div><div class="ms">All responded</div></div>
+  </div>
+
+  <div class="tw sh">
+    <table class="dt">
+      <thead><tr>
+        <th style="width:80px">Ref</th>
+        <th style="width:90px">Audit source</th>
+        <th>Finding</th>
+        <th style="width:70px">Rating</th>
+        <th style="width:90px">Framework</th>
+        <th style="width:80px">Due date</th>
+        <th style="width:80px">Owner</th>
+        <th style="width:80px">Status</th>
+        <th>Management response</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-weight:700">A-01</td><td>POPIA Readiness</td><td>Information Officer not appointed — no route for data subject rights or regulator correspondence</td><td><span class="badge bc">High</span></td><td><span class="badge bh">POPIA</span></td><td style="color:var(--rt);font-weight:700">31 Jul 2025</td><td>Board / IO</td><td><span class="badge bc">Not started</span></td><td style="font-size:12px;color:var(--text2)">Board to approve appointment at July committee. Candidate being assessed.</td></tr>
+        <tr><td style="font-weight:700">A-02</td><td>POPIA Readiness</td><td>9 vendor Data Processing Agreements outstanding — personal data being processed without lawful processor agreement</td><td><span class="badge bc">High</span></td><td><span class="badge bh">POPIA</span></td><td style="color:var(--rt);font-weight:700">30 Jun 2025</td><td>CDO / Legal</td><td><span class="badge bm">In progress</span></td><td style="font-size:12px;color:var(--text2)">Priority review underway. Azure and HR vendor DPAs being finalised first.</td></tr>
+        <tr><td style="font-weight:700">A-03</td><td>POPIA Readiness</td><td>No breach notification procedure — POPIA s22 requirement not met; IO role unlinked to incident response</td><td><span class="badge bc">High</span></td><td><span class="badge bh">POPIA</span></td><td style="color:var(--at);font-weight:700">31 Aug 2025</td><td>CISO / IO</td><td><span class="badge bc">Not started</span></td><td style="font-size:12px;color:var(--text2)">Runbook to be drafted once IO is appointed. CISO to prepare template in parallel.</td></tr>
+        <tr><td style="font-weight:700">A-04</td><td>ISO 27001</td><td>CrowdStrike EDR at 41% deployment — 110 EOS stores unprotected; endpoint visibility gap across estate</td><td><span class="badge bc">High</span></td><td><span class="badge bpu">ISO 27001</span></td><td style="color:var(--at);font-weight:700">Oct 2025</td><td>CISO</td><td><span class="badge bpu">Conditional</span></td><td style="font-size:12px;color:var(--text2)">Conditional on R18M cyber investment — July Board decision. Sprint plan ready.</td></tr>
+        <tr><td style="font-weight:700">A-05</td><td>ISO 27001</td><td>Azure MSA has no SLA penalty clause — no commercial remedy for cloud outage events (audit A-09 originally)</td><td><span class="badge bc">High</span></td><td><span class="badge bpu">ISO 27001</span></td><td style="color:var(--at);font-weight:700">31 Aug 2025</td><td>Legal / CPO</td><td><span class="badge bm">In progress</span></td><td style="font-size:12px;color:var(--text2)">Legal negotiating SLA penalty clause. Microsoft resisting. Escalation path defined.</td></tr>
+        <tr><td style="font-weight:700">A-06</td><td>GRC Review</td><td>EEA AI bias — HR screening vendor gender bias affected 847 assessments; EEA s6 not tested at procurement</td><td><span class="badge bc">High</span></td><td><span class="badge bm">EEA / CPA</span></td><td style="color:var(--rt);font-weight:700">Overdue</td><td>CHRO / Legal</td><td><span class="badge bm">In progress</span></td><td style="font-size:12px;color:var(--text2)">Re-evaluation of 847 assessments in progress. CPA claim being documented.</td></tr>
+        <tr><td style="font-weight:700">A-07</td><td>GRC Review</td><td>No Azure POPIA s72 cross-border transfer assessment completed for offshore inference APIs</td><td><span class="badge bc">High</span></td><td><span class="badge bh">POPIA</span></td><td style="color:var(--at);font-weight:700">30 Sep 2025</td><td>CDO / Legal</td><td><span class="badge bp">Scheduled</span></td><td style="font-size:12px;color:var(--text2)">Assessment scoped. External legal counsel engaged. Azure to provide data flow maps.</td></tr>
+        <tr><td style="font-weight:700">A-08</td><td>KPMG Audit</td><td>PAIA manual not updated for FY2025 — legal obligation for annual update under the Promotion of Access to Information Act</td><td><span class="badge bm">Moderate</span></td><td><span class="badge bg">PAIA</span></td><td style="color:var(--at);font-weight:700">31 Jul 2025</td><td>IO / Legal</td><td><span class="badge bc">Not started</span></td><td style="font-size:12px;color:var(--text2)">Update linked to IO appointment. Template being prepared for immediate publication once IO confirmed.</td></tr>
+        <tr><td style="font-weight:700">A-09</td><td>KPMG Audit</td><td>No acceptable use policy for Azure OpenAI — staff accessing LLM services without governance controls</td><td><span class="badge bm">Moderate</span></td><td><span class="badge bpu">ISO 27001</span></td><td style="color:var(--at);font-weight:700">30 Sep 2025</td><td>CDO / CISO</td><td><span class="badge bp">Scheduled</span></td><td style="font-size:12px;color:var(--text2)">Policy drafted. CDO review in progress. Publishing with AI procurement standard Sep 2025.</td></tr>
+        <tr><td style="font-weight:700">A-10</td><td>SAHPRA Audit</td><td>Cold-chain temperature recording gaps at 84 stores — manual log process not meeting SAHPRA Good Pharmacy Practice standards</td><td><span class="badge bm">Moderate</span></td><td><span class="badge bg">SAHPRA</span></td><td style="color:var(--at);font-weight:700">31 Aug 2025</td><td>Pharmacy Dir.</td><td><span class="badge bm">In progress</span></td><td style="font-size:12px;color:var(--text2)">IoT temperature sensor rollout approved. 84 stores to be equipped by August.</td></tr>
+        <tr><td style="font-weight:700">A-11</td><td>SAHPRA Audit</td><td>Patient counselling records incomplete at 73% of stores — s52 NHA requires documentation of counselling provided</td><td><span class="badge bm">Moderate</span></td><td><span class="badge bg">NHA</span></td><td style="color:var(--at);font-weight:700">Sep 2025</td><td>Pharmacy Dir.</td><td><span class="badge bm">In progress</span></td><td style="font-size:12px;color:var(--text2)">MEDITECH dispensing module update to include mandatory counselling capture. Q3 rollout.</td></tr>
+        <tr><td style="font-weight:700">A-12</td><td>ISO 27001</td><td>Single hyperscaler dependency — 100% cloud on Azure with no secondary failover and no tested DR plan</td><td><span class="badge bm">Moderate</span></td><td><span class="badge bpu">ISO 27001</span></td><td style="color:var(--at);font-weight:700">Q4 2025</td><td>VP Infra</td><td><span class="badge bpu">Conditional</span></td><td style="font-size:12px;color:var(--text2)">Multi-cloud R12M investment gated on July Board. AWS secondary architecture scoped.</td></tr>
+        <tr><td style="font-weight:700">A-13</td><td>GRC Review</td><td>PCI-DSS Req 6 — EOS POS firmware on 110 stores; no compensating control documented for QSA review</td><td><span class="badge bm">Moderate</span></td><td><span class="badge bp">PCI-DSS</span></td><td style="color:var(--at);font-weight:700">Oct 2025</td><td>CISO / CPO</td><td><span class="badge bm">In progress</span></td><td style="font-size:12px;color:var(--text2)">CrowdStrike compensating control being documented for QSA. Pending Board approval.</td></tr>
+        <tr><td style="font-weight:700">A-14</td><td>KPMG Audit</td><td>FIC Act AML staff training at 74% — not at required 100% for accountable institution staff in scope</td><td><span class="badge bm">Moderate</span></td><td><span class="badge bg">FIC Act</span></td><td style="color:var(--at);font-weight:700">30 Sep 2025</td><td>CHRO / Legal</td><td><span class="badge bm">In progress</span></td><td style="font-size:12px;color:var(--text2)">Mandatory refresher training module launched. Completion tracked weekly. Target 100% by Sep.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Findings summary -->
+  <div class="cg">
+    <div class="cb">
+      <div class="st">Findings by source</div>
+      <div class="stat-row"><span class="stat-label">POPIA Readiness Assessment</span><span class="stat-val">3 findings — all High</span></div>
+      <div class="stat-row"><span class="stat-label">ISO 27001 Surveillance Audit</span><span class="stat-val">3 findings — 2H, 1M</span></div>
+      <div class="stat-row"><span class="stat-label">KPMG Annual Audit</span><span class="stat-val">3 findings — all Moderate</span></div>
+      <div class="stat-row"><span class="stat-label">GRC Internal Review</span><span class="stat-val">3 findings — 2H, 1M</span></div>
+      <div class="stat-row"><span class="stat-label">SAHPRA Audit</span><span class="stat-val">2 findings — both Moderate</span></div>
+    </div>
+    <div class="cb">
+      <div class="st">Findings by framework</div>
+      <div class="stat-row"><span class="stat-label">POPIA</span><span class="stat-val">5 findings</span></div>
+      <div class="stat-row"><span class="stat-label">ISO 27001</span><span class="stat-val">3 findings</span></div>
+      <div class="stat-row"><span class="stat-label">EEA / CPA</span><span class="stat-val">1 finding</span></div>
+      <div class="stat-row"><span class="stat-label">SAHPRA / NHA</span><span class="stat-val">2 findings</span></div>
+      <div class="stat-row"><span class="stat-label">PCI-DSS</span><span class="stat-val">1 finding</span></div>
+      <div class="stat-row"><span class="stat-label">PAIA / FIC Act</span><span class="stat-val">2 findings</span></div>
+    </div>
+  </div>
+
+</div><!-- /p6 -->
+
+<!-- ══════════════════════════════════════════════════════ TAB 7 — OBLIGATIONS REGISTER -->
+<div class="panel" id="p7">
+
+  <p class="intro">The obligations register records all statutory and regulatory obligations applicable to MGSA's technology and data operations. 48 obligations are tracked across 9 frameworks. 6 are overdue, 14 are due within 90 days. Each obligation is assigned an owner, due date, and status aligned to the GRC calendar.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Total obligations</div><div class="mv">48</div><div class="ms">9 frameworks</div></div>
+    <div class="mc"><div class="ml">Overdue</div><div class="mv" style="color:var(--rt)">6</div><div class="ms">Immediate action</div></div>
+    <div class="mc"><div class="ml">Due &lt; 90 days</div><div class="mv" style="color:var(--at)">14</div><div class="ms">In current quarter</div></div>
+    <div class="mc"><div class="ml">On track</div><div class="mv" style="color:var(--gt)">22</div><div class="ms">Within schedule</div></div>
+    <div class="mc"><div class="ml">Not started</div><div class="mv" style="color:var(--rt)">4</div><div class="ms">Requires escalation</div></div>
+    <div class="mc"><div class="ml">Complete (FY2025)</div><div class="mv" style="color:var(--gt)">12</div><div class="ms">Closed this year</div></div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div style="display:flex;align-items:center;gap:5px"><div class="leg-dot" style="background:var(--rt)"></div>Overdue</div>
+    <div style="display:flex;align-items:center;gap:5px"><div class="leg-dot" style="background:#EF9F27"></div>Due &lt; 90 days</div>
+    <div style="display:flex;align-items:center;gap:5px"><div class="leg-dot" style="background:#4CAF50"></div>On track</div>
+    <div style="display:flex;align-items:center;gap:5px"><div class="leg-dot" style="background:var(--blue)"></div>Complete</div>
+    <div style="display:flex;align-items:center;gap:5px"><div class="leg-dot" style="background:var(--text2)"></div>Not started</div>
+  </div>
+
+  <div class="tw sh">
+    <table class="dt">
+      <thead><tr>
+        <th style="width:70px">Ref</th>
+        <th style="width:100px">Framework</th>
+        <th style="width:80px">Section</th>
+        <th>Obligation</th>
+        <th style="width:90px">Frequency</th>
+        <th style="width:100px">Due / next action</th>
+        <th style="width:80px">Owner</th>
+        <th style="width:80px">Status</th>
+      </tr></thead>
+      <tbody>
+        <!-- POPIA -->
+        <tr><td style="font-weight:700">OB-01</td><td><span class="badge bh">POPIA</span></td><td>s55</td><td>Appoint and register Information Officer with Information Regulator</td><td>Once-off</td><td style="color:var(--rt);font-weight:700">31 Jul 2025</td><td>Board / IO</td><td><span class="badge bc">Not started</span></td></tr>
+        <tr><td style="font-weight:700">OB-02</td><td><span class="badge bh">POPIA</span></td><td>s18</td><td>Publish privacy notice for all personal data processing activities including loyalty, clinical, and HR data</td><td>Annual review</td><td style="color:var(--at);font-weight:700">30 Jun 2025</td><td>IO / CDO</td><td><span class="badge bm">In progress</span></td></tr>
+        <tr><td style="font-weight:700">OB-03</td><td><span class="badge bh">POPIA</span></td><td>s20–21</td><td>Sign Data Processing Agreements with all 34 vendor processors before personal data processing</td><td>Per vendor</td><td style="color:var(--rt);font-weight:700">30 Jun 2025</td><td>CDO / Legal</td><td><span class="badge bm">In progress — 9 outstanding</span></td></tr>
+        <tr><td style="font-weight:700">OB-04</td><td><span class="badge bh">POPIA</span></td><td>s22</td><td>Document and test breach notification procedure including regulator and data subject notification templates</td><td>Annual test</td><td style="color:var(--rt);font-weight:700">Overdue</td><td>CISO / IO</td><td><span class="badge bc">Not started</span></td></tr>
+        <tr><td style="font-weight:700">OB-05</td><td><span class="badge bh">POPIA</span></td><td>s72</td><td>Complete cross-border data transfer assessment for Azure (offshore inference APIs and cloud regions outside SA)</td><td>Once-off</td><td style="color:var(--at);font-weight:700">30 Sep 2025</td><td>CDO / Legal</td><td><span class="badge bp">Scheduled</span></td></tr>
+        <tr><td style="font-weight:700">OB-06</td><td><span class="badge bh">POPIA</span></td><td>s23–25</td><td>Publish and operationalise data subject rights process (access, correction, deletion, objection requests)</td><td>Ongoing</td><td style="color:var(--rt);font-weight:700">Overdue</td><td>IO</td><td><span class="badge bc">Not started</span></td></tr>
+        <!-- PAIA -->
+        <tr><td style="font-weight:700">OB-07</td><td><span class="badge bg">PAIA</span></td><td>s51</td><td>Update PAIA manual annually and publish on MGSA website — FY2025 update required</td><td>Annual</td><td style="color:var(--rt);font-weight:700">Overdue</td><td>IO / Legal</td><td><span class="badge bc">Not started</span></td></tr>
+        <!-- Pharmacy Act -->
+        <tr><td style="font-weight:700">OB-08</td><td><span class="badge bpu">Pharmacy Act</span></td><td>s20</td><td>Renew all 650 pharmacy licences — applications 90 days before expiry (September 2025 applications)</td><td>Annual</td><td style="color:var(--at);font-weight:700">Sep 2025</td><td>Pharmacy Dir.</td><td><span class="badge bp">Scheduled</span></td></tr>
+        <tr><td style="font-weight:700">OB-09</td><td><span class="badge bpu">Pharmacy Act</span></td><td>s22A</td><td>Maintain pharmacist-in-charge appointment at all 650 stores — appointments current and registered with SAPC</td><td>Ongoing</td><td style="color:var(--gt);font-weight:700">Current</td><td>Pharmacy Dir.</td><td><span class="badge bg">Compliant</span></td></tr>
+        <tr><td style="font-weight:700">OB-10</td><td><span class="badge bpu">Pharmacy Act</span></td><td>GPP</td><td>Cold-chain temperature records maintained per Good Pharmacy Practice standards at all stores</td><td>Ongoing</td><td style="color:var(--at);font-weight:700">31 Aug 2025</td><td>Pharmacy Dir.</td><td><span class="badge bm">In progress — 84 gaps</span></td></tr>
+        <tr><td style="font-weight:700">OB-11</td><td><span class="badge bpu">Pharmacy Act</span></td><td>Schedule 6</td><td>Schedule 5 and 6 controlled substance dispensing records maintained and available for SAHPRA inspection</td><td>Ongoing</td><td style="color:var(--gt);font-weight:700">Current</td><td>Pharmacy Dir.</td><td><span class="badge bg">94% compliant</span></td></tr>
+        <!-- NHA -->
+        <tr><td style="font-weight:700">OB-12</td><td><span class="badge bg">NHA</span></td><td>s7</td><td>Patient rights charter displayed at all 120 clinical facilities</td><td>Ongoing</td><td style="color:var(--gt);font-weight:700">Current</td><td>CMIO</td><td><span class="badge bg">Compliant</span></td></tr>
+        <tr><td style="font-weight:700">OB-13</td><td><span class="badge bg">NHA</span></td><td>s52</td><td>Patient counselling documentation completed and retained per dispensing event</td><td>Ongoing</td><td style="color:var(--at);font-weight:700">Sep 2025</td><td>Pharmacy Dir.</td><td><span class="badge bm">73% — system update Q3</span></td></tr>
+        <tr><td style="font-weight:700">OB-14</td><td><span class="badge bg">NHA</span></td><td>s13</td><td>Clinical records retained for minimum 6 years and accessible for patient access requests</td><td>Ongoing</td><td style="color:var(--gt);font-weight:700">Current</td><td>CMIO</td><td><span class="badge bg">Compliant</span></td></tr>
+        <!-- PCI-DSS -->
+        <tr><td style="font-weight:700">OB-15</td><td><span class="badge bp">PCI-DSS</span></td><td>ROC</td><td>Annual Report on Compliance (ROC) submission to acquiring bank — QSA assessment commences September 2025</td><td>Annual</td><td style="color:var(--at);font-weight:700">31 Oct 2025</td><td>CISO / CFO</td><td><span class="badge bp">Scheduled</span></td></tr>
+        <tr><td style="font-weight:700">OB-16</td><td><span class="badge bp">PCI-DSS</span></td><td>Req 6</td><td>Apply all security patches to card-processing systems — EOS POS remediation or compensating controls required</td><td>Ongoing</td><td style="color:var(--rt);font-weight:700">Overdue</td><td>CISO / CPO</td><td><span class="badge bpu">Compensating ctrl</span></td></tr>
+        <tr><td style="font-weight:700">OB-17</td><td><span class="badge bp">PCI-DSS</span></td><td>Req 11</td><td>Annual penetration test of card-processing environment — external QSA-approved tester</td><td>Annual</td><td style="color:var(--at);font-weight:700">Aug 2025</td><td>CISO</td><td><span class="badge bm">Scoping in progress</span></td></tr>
+        <!-- FSCA -->
+        <tr><td style="font-weight:700">OB-18</td><td><span class="badge bm">FSCA</span></td><td>FSRA</td><td>Respond to FSCA loyalty product classification review — determine if FSP licence is required</td><td>Once-off</td><td style="color:var(--at);font-weight:700">Q3 2025</td><td>CFO / Legal</td><td><span class="badge bm">Engaged</span></td></tr>
+        <!-- EEA -->
+        <tr><td style="font-weight:700">OB-19</td><td><span class="badge bm">EEA</span></td><td>s6</td><td>EEA protected category bias testing for all AI models making employment-related decisions before deployment</td><td>Per model</td><td style="color:var(--rt);font-weight:700">Overdue</td><td>CDO / CHRO</td><td><span class="badge bm">In progress — 10 pending</span></td></tr>
+        <tr><td style="font-weight:700">OB-20</td><td><span class="badge bm">EEA</span></td><td>s21</td><td>Annual Employment Equity report — workforce representation data submitted to DoEL</td><td>Annual</td><td style="color:var(--gt);font-weight:700">Jan 2026</td><td>CHRO</td><td><span class="badge bg">On track</span></td></tr>
+        <!-- ISO 27001 -->
+        <tr><td style="font-weight:700">OB-21</td><td><span class="badge bpu">ISO 27001</span></td><td>A.8</td><td>Annual ISO 27001 surveillance audit — evidence packs due 31 July 2025 for external auditor review</td><td>Annual</td><td style="color:var(--at);font-weight:700">31 Aug 2025</td><td>CISO</td><td><span class="badge bm">Evidence gathering</span></td></tr>
+        <tr><td style="font-weight:700">OB-22</td><td><span class="badge bpu">ISO 27001</span></td><td>A.5.29</td><td>Business continuity and disaster recovery plan tested annually — Azure multi-cloud dependency unresolved</td><td>Annual</td><td style="color:var(--at);font-weight:700">Q4 2025</td><td>VP Infra / CISO</td><td><span class="badge bpu">Conditional</span></td></tr>
+        <!-- ECTA -->
+        <tr><td style="font-weight:700">OB-23</td><td><span class="badge bg">ECTA</span></td><td>s43</td><td>eCommerce website disclosure — company registration, physical address, and contact details published</td><td>Ongoing</td><td style="color:var(--gt);font-weight:700">Current</td><td>CDO / Legal</td><td><span class="badge bg">Compliant</span></td></tr>
+        <tr><td style="font-weight:700">OB-24</td><td><span class="badge bg">ECTA</span></td><td>s45</td><td>Unsolicited communications opt-out mechanism reviewed and aligned to POPIA consent requirements</td><td>Annual</td><td style="color:var(--at);font-weight:700">Q3 2025</td><td>CDO / CMO</td><td><span class="badge bm">Review in progress</span></td></tr>
+        <!-- FIC Act -->
+        <tr><td style="font-weight:700">OB-25</td><td><span class="badge bg">FIC Act</span></td><td>s42</td><td>AML staff training — 100% completion for all staff in accountable institution roles</td><td>Annual</td><td style="color:var(--at);font-weight:700">30 Sep 2025</td><td>CHRO / Legal</td><td><span class="badge bm">74% complete</span></td></tr>
+        <tr><td style="font-weight:700">OB-26</td><td><span class="badge bg">FIC Act</span></td><td>s28</td><td>Risk management and compliance programme updated for FY2026 — annual update due Q3 2025</td><td>Annual</td><td style="color:var(--at);font-weight:700">Q3 2025</td><td>Legal / GRC</td><td><span class="badge bm">In progress</span></td></tr>
+        <!-- CPA -->
+        <tr><td style="font-weight:700">OB-27</td><td><span class="badge bm">CPA</span></td><td>s55</td><td>CPA fitness-for-purpose claim against HR screening vendor formally documented before limitation period</td><td>Once-off</td><td style="color:var(--rt);font-weight:700">6 Jun 2025</td><td>Legal</td><td><span class="badge bm">In progress</span></td></tr>
+        <tr><td style="font-weight:700">OB-28</td><td><span class="badge bm">CPA</span></td><td>s69</td><td>Consumer goods return and refund policy displayed on eCommerce platform and in store</td><td>Ongoing</td><td style="color:var(--gt);font-weight:700">Current</td><td>CDO / CMO</td><td><span class="badge bg">Compliant</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /p7 -->
+
+</body>
+</html>
